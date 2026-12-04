@@ -7,9 +7,14 @@ let session = null;
 let busy = false;
 let previewUrls = [];
 let entries = [];
+const recoveredImages = new Map();
+const imageRecoveries = new Map();
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const localDate = () => new Intl.DateTimeFormat("en-CA", {timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
-const pathUrl = path => base + "/storage/v1/object/public/" + bucket + "/" + path.split("/").map(encodeURIComponent).join("/");
+const publicPhotoUrl = path => base + "/storage/v1/object/public/" + bucket + "/" + path.split("/").map(encodeURIComponent).join("/");
+const pathUrl = path => recoveredImages.get(path) || publicPhotoUrl(path);
+const canDelete = entry => session && session.expires_at > Date.now() && entry.owner_id === session.user.id;
+const deleteControl = entry => canDelete(entry) ? '<button type="button" class="button button-soft button-small" data-delete-group="' + escapeHtml(entry.id) + '"' + (busy ? ' disabled' : '') + '>删除这一组</button>' : '';
 
 function updateTimer() {
   const seconds = Math.max(0, Math.floor((Date.now() - Date.parse("2026-10-21T00:00:00+08:00")) / 1000));
@@ -43,17 +48,35 @@ function validateGroup(files, caption) {
   }
 }
 
+async function preparePhoto(file) {
+  // 保留 GIF 动画；其余支持的格式压成最长边 1600px、质量 0.82 的 JPEG。
+  if (file.type === "image/gif") return {blob: file, type: file.type, extension: "gif", name: file.name};
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d", {alpha: false});
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error(file.name + " 压缩失败，请尝试转换图片格式。")), "image/jpeg", 0.82));
+    return {blob, type: "image/jpeg", extension: "jpg", name: file.name.replace(/\.[^.]+$/, "") + ".jpg"};
+  } finally { bitmap.close(); }
+}
+
 function render() {
   $("memory-count").textContent = entries.length;
   $("timeline").innerHTML = entries.length ? entries.map(e => '<article class="memory"><p class="memory-date">' + escapeHtml(e.date) + '</p><p class="memory-content">' + escapeHtml(e.caption) + '</p><p class="field-hint">' + e.paths.length + ' 张照片</p></article>').join("") : '<div class="empty-state"><strong>第一条回忆，等你们来写</strong></div>';
-  $("gallery-grid").innerHTML = entries.length ? entries.map((e, group) => '<article class="photo-group"><p class="photo-entry-date">' + escapeHtml(e.date) + ' · ' + e.paths.length + ' 张</p><div class="group-photos">' + e.paths.map((path, index) => '<button type="button" class="gallery-photo" data-group="' + group + '" data-index="' + index + '" aria-label="查看第 ' + (index + 1) + ' 张照片"><img src="' + escapeHtml(pathUrl(path)) + '" alt="' + escapeHtml(e.caption) + '" loading="lazy"></button>').join("") + '</div><p class="photo-entry-note">' + escapeHtml(e.caption) + '</p></article>').join("") : '<div class="empty-state"><strong>照片会在这里相遇</strong><p>登录后，留下第一组照片和故事吧。</p></div>';
+  $("gallery-grid").innerHTML = entries.length ? entries.map((e, group) => '<article class="photo-group"><p class="photo-entry-date">' + escapeHtml(e.date) + ' · ' + e.paths.length + ' 张</p><div class="group-photos">' + e.paths.map((path, index) => '<button type="button" class="gallery-photo" data-group="' + group + '" data-index="' + index + '" aria-label="查看第 ' + (index + 1) + ' 张照片"><img data-photo-path="' + escapeHtml(path) + '" src="' + escapeHtml(pathUrl(path)) + '" alt="' + escapeHtml(e.caption) + '" loading="lazy" referrerpolicy="no-referrer"><span class="photo-error" hidden>照片加载失败，点击重试</span></button>').join("") + '</div><p class="photo-entry-note">' + escapeHtml(e.caption) + '</p>' + deleteControl(e) + '</article>').join("") : '<div class="empty-state"><strong>照片会在这里相遇</strong><p>登录后，留下第一组照片和故事吧。</p></div>';
 }
 
 async function loadJournal() {
   // 分页读取，避免记录超过服务默认行数后被静默截断。
   const all = [];
   for (let offset = 0; ; offset += 100) {
-    const page = await api("/rest/v1/photo_groups?select=id,date,caption,paths&order=date.desc,created_at.desc,id.desc&limit=100&offset=" + offset, {cache: "no-store"});
+    const page = await api("/rest/v1/photo_groups?select=id,owner_id,date,caption,paths&order=date.desc,created_at.desc,id.desc&limit=100&offset=" + offset, {cache: "no-store"});
     if (!Array.isArray(page)) throw new Error("相册返回的数据不正确。");
     all.push(...page);
     if (page.length < 100) break;
@@ -97,6 +120,7 @@ $("login-form").addEventListener("submit", async event => {
     $("upload-form").hidden = false;
     $("connection-message").textContent = "已登录，可以上传照片啦。";
     $("upload-message").textContent = "";
+    render();
   } catch (error) { session = null; $("upload-message").textContent = "登录失败：" + error.message; }
   finally { $("login-button").disabled = false; }
 });
@@ -108,6 +132,7 @@ $("logout-button").addEventListener("click", async () => {
   $("upload-form").hidden = true;
   $("login-form").hidden = false;
   $("connection-message").textContent = "登录后即可上传。";
+  render();
 });
 
 $("upload-form").addEventListener("submit", async event => {
@@ -124,14 +149,26 @@ $("upload-form").addEventListener("submit", async event => {
   let commitStarted = false;
   let saved = false;
   try {
+    const preparedFiles = [];
+    let originalSize = 0;
+    let preparedSize = 0;
     for (let i = 0; i < files.length; i++) {
-      $("upload-message").textContent = "正在上传第 " + (i + 1) + " / " + files.length + " 张，请保持页面打开…";
-      const file = files[i];
-      const extension = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}[file.type];
+      $("upload-message").textContent = "正在压缩第 " + (i + 1) + " / " + files.length + " 张照片…";
+      const prepared = await preparePhoto(files[i]);
+      preparedFiles.push(prepared);
+      originalSize += files[i].size;
+      preparedSize += prepared.blob.size;
+    }
+    const savedPercent = originalSize ? Math.max(0, Math.round((1 - preparedSize / originalSize) * 100)) : 0;
+    $("upload-message").textContent = "照片已优化" + (savedPercent ? "，体积约减少 " + savedPercent + "%" : "") + "，正在上传…";
+    for (let i = 0; i < preparedFiles.length; i++) {
+      $("upload-message").textContent = "照片已优化，正在上传第 " + (i + 1) + " / " + preparedFiles.length + " 张…";
+      const file = preparedFiles[i];
+      const extension = file.extension;
       const path = session.user.id + "/" + id + "/" + i + "." + extension;
       // 先记录路径，以便服务已收到文件但网络中断时仍能清理。
       uploaded.push(path);
-      await api("/storage/v1/object/" + bucket + "/" + path, {method: "POST", headers: {"Content-Type": file.type}, body: file}, true);
+      await api("/storage/v1/object/" + bucket + "/" + path, {method: "POST", headers: {"Content-Type": file.type}, body: file.blob}, true);
     }
     $("upload-message").textContent = "照片已传完，正在保存配文…";
     commitStarted = true;
@@ -159,9 +196,69 @@ $("upload-form").addEventListener("submit", async event => {
   } finally { busy = false; $("upload-fields").disabled = false; }
 });
 
+async function recoverImage(image) {
+  const path = image.dataset.photoPath;
+  if (!path) return;
+  const hint = image.parentElement.querySelector('.photo-error');
+  if (image.dataset.recovering === 'done') {
+    if (hint) { hint.hidden = false; hint.textContent = '照片加载失败，点击重试'; }
+    return;
+  }
+  image.dataset.recovering = 'done';
+  try {
+    if (!imageRecoveries.has(path)) imageRecoveries.set(path, (async () => {
+      const response = await fetch(publicPhotoUrl(path), {headers: {apikey: config.key}, cache: 'reload', signal: AbortSignal.timeout(20000)});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      if (recoveredImages.has(path)) URL.revokeObjectURL(recoveredImages.get(path));
+      recoveredImages.set(path, url);
+      return url;
+    })());
+    image.src = await imageRecoveries.get(path);
+    if (hint) hint.hidden = true;
+  } catch {
+    if (hint) { hint.hidden = false; hint.textContent = '照片加载失败，点击重试'; }
+  } finally { imageRecoveries.delete(path); }
+}
+$("gallery-grid").addEventListener("error", event => {
+  if (event.target.matches('img[data-photo-path]')) recoverImage(event.target);
+}, true);
+
+async function deleteGroup(id) {
+  const entry = entries.find(item => item.id === id);
+  if (busy || !entry || !canDelete(entry)) return;
+  if (!window.confirm('确定删除这组 ' + entry.paths.length + ' 张照片和配文吗？删除后无法恢复。')) return;
+  busy = true;
+  $("upload-fields").disabled = true;
+  render();
+  let deleted = false;
+  try {
+    const rows = await api('/rest/v1/photo_groups?id=eq.' + encodeURIComponent(id), {method: 'DELETE', headers: {Prefer: 'return=representation'}}, true);
+    if (!Array.isArray(rows) || rows.length !== 1) throw new Error('未删除任何记录，请确认已执行删除权限 SQL 并登录上传该组照片的账号。');
+    deleted = true;
+    entries = entries.filter(item => item.id !== id);
+    await api('/storage/v1/object/' + bucket, {method: 'DELETE', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prefixes: rows[0].paths})}, true);
+    $("upload-message").textContent = '这一组照片和配文已删除。';
+    entry.paths.forEach(path => { if (recoveredImages.has(path)) URL.revokeObjectURL(recoveredImages.get(path)); recoveredImages.delete(path); });
+  } catch (error) {
+    $("upload-message").textContent = deleted ? '记录已删除，但云端照片清理失败，请在 Supabase Storage 中清理记录文件夹 ' + id + '。' : '删除未完成：' + error.message + ' 如连接中断，请刷新确认结果。';
+  } finally { busy = false; $("upload-fields").disabled = false; render(); }
+}
+
 $("gallery-grid").addEventListener("click", event => {
+  const deleteButton = event.target.closest('[data-delete-group]');
+  if (deleteButton) { deleteGroup(deleteButton.dataset.deleteGroup); return; }
   const button = event.target.closest("[data-group]");
   if (!button) return;
+  const hint = button.querySelector('.photo-error');
+  if (hint && !hint.hidden) {
+    const image = button.querySelector('img');
+    delete image.dataset.recovering;
+    hint.textContent = '正在重新加载…';
+    recoverImage(image);
+    return;
+  }
   const group = entries[Number(button.dataset.group)];
   $("viewer-image").src = pathUrl(group.paths[Number(button.dataset.index)]);
   $("viewer-image").alt = group.caption;
