@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff0f5">
+  <meta name="description" content="雷甜甜和雷甜甜的小弟的恋爱记录，把相爱的日子和共同回忆好好收藏。">
+  <link rel="icon" type="image/svg+xml" href="assets/爱心.svg">
+  <title>雷甜甜 & 雷甜甜的小弟 · 我们的小日子</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fff0f5;
+      --paper-deep: #fbe0e9;
+      --card: #fffafd;
+      --ink: #493641;
+      --muted: #896f7b;
+      --faint: #cfb6c0;
+      --rose: #d75a83;
+      --rose-dark: #a83f68;
+      --rose-pale: #ffe0eb;
+      --sage: #929b7b;
+      --line: #efd5df;
+      --serif: "Iowan Old Style", "Baskerville", "Palatino Linotype", "Noto Serif SC", "Songti SC", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --shadow: 0 18px 48px rgba(116, 58, 79, .09);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 7% 14%, rgba(239, 169, 192, .3), transparent 33rem),
+        var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      height: 72px;
+      background: rgba(255, 240, 245, .92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(225, 179, 194, .58);
+    }
+    .nav { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; font-family: var(--serif); font-size: 17px; letter-spacing: .03em; }
+    .brand-mark { width: 31px; height: 31px; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--rose-pale); }
+    .brand-mark img { display: block; width: 100%; height: 100%; }
+    .nav-links { display: flex; gap: clamp(18px, 3vw, 34px); align-items: center; color: var(--muted); font-size: 13px; }
+    .nav-links a { transition: color .2s; }
+    .nav-links a:hover { color: var(--rose-dark); }
+    .button {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: var(--rose);
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .2s, background .2s, box-shadow .2s;
+    }
+    .button:hover { transform: translateY(-1px); background: var(--rose-dark); box-shadow: 0 8px 20px rgba(168, 63, 104, .2); }
+    .button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid rgba(215, 90, 131, .32); outline-offset: 3px; }
+    .button-soft { background: #fff8fb; border-color: var(--line); color: var(--ink); box-shadow: none; }
+    .button-soft:hover { background: #fff; color: var(--rose-dark); border-color: #e6b8ca; box-shadow: none; }
+    .button-small { min-height: 38px; padding-inline: 14px; font-size: 12px; }
+    .icon { width: 17px; height: 17px; flex: none; }
+
+    .hero { position: relative; padding: 69px 0 48px; overflow: hidden; }
+    .hero::before, .hero::after { content: ""; position: absolute; pointer-events: none; border: 1px solid rgba(215, 90, 131, .2); border-radius: 50%; }
+    .hero::before { width: 430px; height: 430px; top: 5px; right: -190px; }
+    .hero::after { width: 300px; height: 300px; top: 70px; right: -126px; }
+    .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1.02fr .98fr; align-items: center; gap: clamp(40px, 8vw, 104px); }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--rose-dark); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--rose); }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin: 22px 0 17px; font-family: var(--serif); font-weight: 500; font-size: clamp(40px, 5vw, 63px); line-height: 1.19; letter-spacing: -.045em; }
+    .hero-names { display: block; overflow-wrap: anywhere; }
+    .hero-heart { display: inline-block; margin: 0 .08em; color: var(--rose); font-family: var(--sans); font-size: .47em; vertical-align: .22em; }
+    .hero-copy { max-width: 445px; margin-bottom: 28px; color: var(--muted); font-family: var(--serif); font-size: 17px; line-height: 1.9; }
+    .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; }
+    .meta-dot { width: 3px; height: 3px; border-radius: 50%; background: #c6a49b; }
+    .timer-card {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(26px, 4vw, 43px);
+      border: 1px solid rgba(255,255,255,.78);
+      border-radius: 9px 70px 9px 9px;
+      background:
+        radial-gradient(circle at 91% 4%, rgba(255,255,255,.62), transparent 10rem),
+        linear-gradient(145deg, #f8dce6, #f8e4eb 57%, #f3dce6);
+      box-shadow: var(--shadow);
+    }
+    .timer-card::after { content: "♡"; position: absolute; right: 25px; top: 16px; color: rgba(168, 63, 104, .24); font-family: var(--serif); font-size: 49px; transform: rotate(12deg); }
+    .timer-label { margin-bottom: 20px; color: var(--rose-dark); font-family: var(--serif); font-size: 17px; }
+    .day-row { display: flex; align-items: baseline; gap: 13px; }
+    .day-number { font-family: var(--serif); font-size: clamp(76px, 9vw, 106px); line-height: .94; letter-spacing: -.075em; font-variant-numeric: tabular-nums; color: #74465b; }
+    .day-unit { color: var(--rose-dark); font-family: var(--serif); font-size: 20px; }
+    .timer-subtitle { margin: 10px 0 23px; color: #856875; font-size: 12px; }
+    .clock-row { display: flex; align-items: center; gap: 10px; padding-top: 18px; border-top: 1px solid rgba(146, 82, 109, .2); }
+    .clock-item { min-width: 48px; text-align: center; }
+    .clock-value { display: block; color: #74465b; font-family: var(--serif); font-size: 24px; font-variant-numeric: tabular-nums; }
+    .clock-unit { display: block; margin-top: 2px; color: #927486; font-size: 10px; }
+    .clock-separator { color: #c5819b; transform: translateY(-7px); }
+    .timer-footnote { margin: 17px 0 0; color: #927486; font-size: 10px; }
+
+    .section { padding: 51px 0; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .section-kicker { margin-bottom: 8px; color: var(--rose-dark); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+    h2 { margin-bottom: 0; font-family: var(--serif); font-size: clamp(28px, 3.4vw, 37px); font-weight: 500; letter-spacing: -.035em; }
+    .section-desc { max-width: 440px; margin: 9px 0 0; color: var(--muted); font-size: 13px; line-height: 1.75; }
+    .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .paper-card { border: 1px solid var(--line); border-radius: 7px; background: rgba(255,250,252,.92); box-shadow: 0 8px 28px rgba(116, 58, 79, .045); }
+    .story-card { position: relative; overflow: hidden; min-height: 202px; padding: 28px 31px; background: linear-gradient(125deg, #fff7fa, #ffe9f0); }
+    .story-card::after { content: none; }
+    .story-card .card-label, .story-card .story-title, .story-card .story-note { max-width: 68%; }
+    .story-characters { position: absolute; right: 8px; bottom: 3px; display: flex; align-items: end; gap: 0; width: 34%; height: 88%; pointer-events: none; }
+    .story-characters img { display: block; width: 55%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 5px 7px rgba(103, 63, 74, .1)); }
+    .story-characters img + img { margin-left: -9%; }
+    .story-characters .story-heart { position: absolute; top: 14%; right: 34%; width: 16%; filter: drop-shadow(0 3px 4px rgba(103, 63, 74, .12)); }
+    .card-label { position: relative; z-index: 1; margin-bottom: 17px; color: var(--muted); font-size: 11px; letter-spacing: .08em; }
+    .story-title { position: relative; z-index: 1; margin-bottom: 9px; font-family: var(--serif); font-size: 26px; font-weight: 500; }
+    .story-note { position: relative; z-index: 1; max-width: 370px; margin-bottom: 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .start-card { padding: 27px 31px; }
+    .start-card .card-label { margin-bottom: 21px; }
+    .start-date { display: flex; align-items: baseline; gap: 12px; }
+    .start-date strong { font-family: var(--serif); font-size: 36px; font-weight: 500; letter-spacing: -.03em; }
+    .start-date span { color: var(--muted); font-size: 12px; }
+    .start-rule { height: 1px; margin: 18px 0 15px; background: var(--line); }
+    .start-caption { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+    .journal-section { padding-top: 37px; }
+    .journal-layout { display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); gap: 23px; }
+    .journal-panel, .gallery-panel { min-height: 320px; padding: 25px; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 22px; }
+    .panel-heading h3 { margin-bottom: 0; font-family: var(--serif); font-size: 20px; font-weight: 500; }
+    .count-badge { display: inline-grid; min-width: 25px; height: 25px; place-items: center; padding: 0 7px; border-radius: 50px; background: var(--paper-deep); color: var(--muted); font-size: 11px; }
+    .timeline { display: grid; gap: 0; }
+    .memory { position: relative; padding: 0 0 23px 21px; border-left: 1px solid #edcbd8; }
+    .memory:last-child { padding-bottom: 0; border-left-color: transparent; }
+    .memory::before { content: ""; position: absolute; top: 4px; left: -4px; width: 7px; height: 7px; border: 1px solid var(--rose); border-radius: 50%; background: var(--card); }
+    .memory-date { margin: 0 0 6px; color: var(--rose-dark); font-size: 10px; letter-spacing: .05em; }
+    .memory-title { display: inline; margin: 0; font-family: var(--serif); font-size: 17px; font-weight: 500; }
+    .memory-content { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; }
+    .memory-photos { display: flex; gap: 7px; margin-top: 12px; flex-wrap: wrap; }
+    .memory-thumb { width: 54px; height: 54px; padding: 0; overflow: hidden; border: 0; border-radius: 4px; background: var(--paper-deep); cursor: pointer; }
+    .memory-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .memory-actions { display: inline-flex; margin-left: 9px; vertical-align: 2px; }
+    .text-button { padding: 3px 5px; border: 0; background: none; color: #a98a98; font-size: 10px; cursor: pointer; }
+    .text-button:hover { color: var(--rose-dark); }
+    .empty-state { display: grid; min-height: 198px; align-content: center; justify-items: center; padding: 20px; text-align: center; }
+    .empty-icon { display: grid; width: 45px; height: 45px; place-items: center; margin-bottom: 12px; border-radius: 50%; background: var(--rose-pale); color: var(--rose-dark); font-family: var(--serif); font-size: 24px; }
+    .empty-state strong { margin-bottom: 6px; font-family: var(--serif); font-size: 16px; font-weight: 500; }
+    .empty-state p { max-width: 245px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .gallery-grid { display: grid; gap: 18px; }
+    .photo-entry { display: grid; grid-template-columns: minmax(110px, .72fr) minmax(0, 1fr); gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .photo-entry:last-child { padding-bottom: 0; border-bottom: 0; }
+    .gallery-photo { display: block; width: 100%; aspect-ratio: 1.12; overflow: hidden; padding: 0; border: 0; border-radius: 4px; background: var(--paper-deep); cursor: zoom-in; }
+    .gallery-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
+    .gallery-photo:hover img { transform: scale(1.045); }
+    .photo-entry-copy { min-width: 0; }
+    .photo-entry-date { margin: 1px 0 7px; color: var(--rose-dark); font-size: 10px; }
+    .photo-entry-title { margin: 0; font-family: var(--serif); font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+    .photo-entry-note { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+    .photo-entry-filename { margin: 9px 0 0; color: #a98a98; font-size: 9px; overflow-wrap: anywhere; }
+    .gallery-empty { grid-column: 1 / -1; }
+    .album-tools { display: flex; gap: 8px; }
+    .privacy-note { display: flex; align-items: center; gap: 7px; margin: 14px 0 0; color: #998981; font-size: 10px; }
+    .privacy-note svg { width: 13px; height: 13px; color: var(--sage); }
+    .footer { padding: 31px 0 38px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .footer-love { font-family: var(--serif); }
+    .status { position: fixed; right: 22px; bottom: 22px; z-index: 30; max-width: min(360px, calc(100vw - 44px)); padding: 13px 17px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); box-shadow: var(--shadow); color: var(--ink); font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+    .status.show { opacity: 1; transform: translateY(0); }
+
+    dialog { width: min(520px, calc(100% - 32px)); max-height: min(90vh, 800px); padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); box-shadow: 0 28px 90px rgba(46, 34, 31, .24); }
+    dialog::backdrop { background: rgba(47, 39, 36, .45); backdrop-filter: blur(3px); }
+    .dialog-inner { padding: 28px; }
+    .dialog-header { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .dialog-header h2 { font-size: 25px; }
+    .dialog-subtitle { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .close-button { display: grid; width: 34px; height: 34px; flex: none; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--muted); font-size: 17px; cursor: pointer; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; margin-bottom: 7px; color: #70615b; font-size: 11px; font-weight: 600; }
+    .field input, .field textarea { width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); font-size: 13px; }
+    .field input::placeholder, .field textarea::placeholder { color: #b7aaa2; }
+    .field textarea { min-height: 110px; resize: vertical; line-height: 1.7; }
+    .field input[type=file] { padding: 10px; font-size: 11px; }
+    .field-hint { margin: 7px 0 0; color: #998981; font-size: 10px; line-height: 1.6; }
+    .selected-files { margin-top: 8px; color: var(--rose-dark); font-size: 10px; }
+    .photo-caption-fields { display: grid; gap: 10px; margin-top: 12px; }
+    .photo-caption-field { display: grid; gap: 5px; }
+    .photo-caption-field label { color: var(--muted); font-size: 10px; }
+    .photo-caption-field input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 5px; background: #fffdfd; color: var(--ink); font: inherit; font-size: 11px; }
+    .photo-caption-field input:focus { outline: 2px solid var(--rose-pale); border-color: var(--rose); }
+    .form-actions { display: flex; justify-content: end; gap: 9px; padding-top: 4px; }
+    .viewer-inner { padding: 14px; }
+    .viewer-top { display: flex; justify-content: end; margin-bottom: 10px; }
+    .viewer-image { display: block; max-width: 100%; max-height: 68vh; margin: auto; border-radius: 5px; object-fit: contain; }
+    .viewer-caption { margin: 13px 4px 3px; color: var(--muted); font-size: 12px; text-align: center; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    @media (max-width: 760px) {
+      .wrap { width: min(100% - 34px, 560px); }
+      .site-header { height: 64px; }
+      .nav { gap: 10px; }
+      .nav-links { gap: 14px; }
+      .nav-links a { font-size: 11px; }
+      .nav .button { min-height: 37px; padding-inline: 12px; font-size: 11px; }
+      .hero { padding-top: 48px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 34px; }
+      .hero-copy { max-width: 480px; }
+      .timer-card { max-width: 500px; }
+      .day-number { font-size: 88px; }
+      .section { padding: 37px 0; }
+      .details-grid { grid-template-columns: 1fr; gap: 12px; }
+      .story-card { min-height: 175px; }
+      .start-card { padding-block: 22px; }
+      .journal-layout { grid-template-columns: 1fr; gap: 14px; }
+      .journal-panel, .gallery-panel { min-height: 0; padding: 21px; }
+      .empty-state { min-height: 165px; }
+      .photo-entry { grid-template-columns: minmax(85px, .65fr) minmax(0, 1fr); gap: 10px; }
+    }
+    @media (max-width: 430px) {
+      .wrap { width: calc(100% - 28px); }
+      .brand { gap: 7px; font-size: 14px; }
+      .brand-mark { width: 28px; height: 28px; }
+      .nav-links { gap: 10px; }
+      .nav-links a { font-size: 10px; }
+      .nav .button { gap: 5px; min-height: 35px; padding-inline: 10px; }
+      .nav .button .icon { width: 14px; }
+      .hero { padding-top: 41px; }
+      h1 { font-size: 39px; }
+      .hero-copy { font-size: 15px; }
+      .timer-card { padding: 25px 22px; border-top-right-radius: 48px; }
+      .day-number { font-size: 78px; }
+      .section-heading { align-items: start; flex-direction: column; gap: 16px; }
+      .section-heading .button { align-self: stretch; }
+      .album-tools { width: 100%; }
+      .album-tools .button { flex: 1; padding-inline: 8px; font-size: 11px; }
+      .footer-inner { align-items: start; flex-direction: column; gap: 8px; }
+      .dialog-inner { padding: 23px 20px; }
+    }
+    @media (max-width: 360px) {
+      .nav-links { gap: 8px; }
+      .nav-links a:first-child { display: none; }
+    }
+    .upload-panel { padding: 24px; margin-bottom: 24px; }
+    .upload-panel h3 { font-family: var(--serif); }
+    .upload-panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    .upload-panel [hidden] { display: none; }
+    .upload-preview, .group-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 9px; margin: 12px 0; }
+    .upload-preview img { width: 100%; height: 110px; object-fit: cover; border-radius: 6px; }
+    .upload-message { color: var(--rose-dark); font-size: 13px; white-space: pre-line; line-height: 1.7; }
+    .photo-group { border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+    .photo-group:last-child { border-bottom: 0; }
+    .photo-entry-note, .memory-content { white-space: pre-wrap; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="主导航">
+      <a class="brand" href="#top" aria-label="回到首页">
+        <span class="brand-mark" aria-hidden="true"><img src="assets/爱心.svg" alt=""></span>
+        <span>我们的小日子</span>
+      </a>
+      <div class="nav-links">
+        <a href="#story">我们的故事</a>
+        <a href="#journal">回忆</a>
+        <a href="#album">照片</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-grid wrap">
+        <div>
+          <div class="eyebrow">A little love journal</div>
+          <h1><span class="hero-names">雷甜甜 <span class="hero-heart" aria-label="和">♥</span> 雷甜甜的小弟</span></h1>
+          <p class="hero-copy">认识之后，在一个平常又特别的日子成为了彼此的恋人。往后的每一天，也想认真收藏。</p>
+          <div class="hero-meta">
+            <span>相识 <strong id="acquaintance-months">—</strong> 个月</span><span class="meta-dot" aria-hidden="true"></span>
+            <span>恋爱纪念日 · 2026.10.21</span>
+          </div>
+        </div>
+        <div class="timer-card" aria-label="恋爱计时">
+          <div class="timer-label">在一起的日子</div>
+          <div class="day-row"><span class="day-number" id="day-count">—</span><span class="day-unit">天</span></div>
+          <p class="timer-subtitle" id="day-caption">从 2026 年 10 月 21 日开始，每一秒都值得纪念。</p>
+          <div class="clock-row" aria-label="时分秒">
+            <div class="clock-item"><span class="clock-value" id="hour-count">00</span><span class="clock-unit">小时</span></div>
+            <span class="clock-separator" aria-hidden="true">:</span>
+            <div class="clock-item"><span class="clock-value" id="minute-count">00</span><span class="clock-unit">分钟</span></div>
+            <span class="clock-separator" aria-hidden="true">:</span>
+            <div class="clock-item"><span class="clock-value" id="second-count">00</span><span class="clock-unit">秒</span></div>
+          </div>
+          <p class="timer-footnote">计时从纪念日当天 00:00 开始</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="story">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Our story</p>
+            <h2>从相识，到相爱</h2>
+            <p class="section-desc">从 2024 年 10 月开始认识，到后来成为彼此的恋人。以后，也一起把日子过成喜欢的样子。</p>
+          </div>
+        </div>
+        <div class="details-grid">
+          <article class="paper-card story-card">
+            <p class="card-label">相识 · 从 2024.10 开始</p>
+            <h3 class="story-title">故事早在恋爱之前，就开始了。</h3>
+            <p class="story-note">有些重要的日子不必精确到某一天。认识你的每一个月，都是故事的一部分。</p>
+            <div class="story-characters" aria-hidden="true">
+              <img src="assets/樱桃小丸子.svg" alt="">
+              <img src="assets/蜡笔小新.svg" alt="">
+              <img class="story-heart" src="assets/爱心.svg" alt="">
+            </div>
+          </article>
+          <article class="paper-card start-card">
+            <p class="card-label">成为恋人的那一天</p>
+            <div class="start-date"><strong>2026.10.21</strong><span>星期三</span></div>
+            <div class="start-rule"></div>
+            <p class="start-caption">雷甜甜 &amp; 雷甜甜的小弟 · 从这天起，把“我们”写进往后的日子。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section journal-section" id="journal">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Little moments</p>
+            <h2>日常里的纪念</h2>
+            <p class="section-desc">一起经历的小事，和当时留下的照片，都按时间收在这里。</p>
+          </div>
+        </div>
+        <section class="paper-card upload-panel" aria-labelledby="upload-heading">
+          <h3 id="upload-heading">留下今天的照片</h3>
+          <p id="connection-message" class="upload-message" role="status">正在连接相册…</p>
+          <form id="login-form" hidden>
+            <p class="section-desc">登录后，就可以上传你们的照片和故事。</p>
+            <div class="field"><label for="email">邮箱</label><input id="email" type="email" autocomplete="username" required></div>
+            <div class="field"><label for="password">密码</label><input id="password" type="password" autocomplete="current-password" required></div>
+            <button class="button" id="login-button" type="submit">登录</button>
+          </form>
+          <form id="upload-form" hidden>
+            <fieldset id="upload-fields">
+              <div class="field"><label for="upload-photos">选择一组照片</label><input id="upload-photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple required><p class="field-hint">每组 1–30 张，每张最多 15 MB，支持 JPG、PNG、WebP、GIF。</p></div>
+              <div id="upload-preview" class="upload-preview"></div>
+              <div class="field"><label for="upload-date">这一天</label><input id="upload-date" type="date" required></div>
+              <div class="field"><label for="upload-caption">这一组照片的配文（必填）</label><textarea id="upload-caption" maxlength="3000" placeholder="今天一起做了什么？给这组照片写一段故事吧。" required></textarea></div>
+              <button class="button" type="submit">上传这组照片</button>
+              <button class="button button-soft" id="logout-button" type="button">退出登录</button>
+            </fieldset>
+          </form>
+          <p id="upload-message" class="upload-message" role="status" aria-live="polite"></p>
+        </section>
+        <div class="journal-layout">
+          <section class="paper-card journal-panel" aria-labelledby="journal-heading">
+            <div class="panel-heading">
+              <h3 id="journal-heading">我们的回忆</h3>
+              <span class="count-badge" id="memory-count">0</span>
+            </div>
+            <div class="timeline" id="timeline"></div>
+          </section>
+          <section class="paper-card gallery-panel" id="album" aria-labelledby="album-heading">
+            <div class="panel-heading">
+              <h3 id="album-heading">照片小集</h3>
+            </div>
+            <div class="gallery-grid" id="gallery-grid"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner wrap">
+      <span class="footer-love">用心记录，慢慢相爱。 ♡</span>
+      <span>雷甜甜 &amp; 雷甜甜的小弟 · 始于 2026.10.21</span>
+    </div>
+  </footer>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <dialog id="photo-viewer" aria-label="照片预览">
+    <div class="viewer-inner">
+      <div class="viewer-top"><button class="close-button" type="button" id="close-viewer" aria-label="关闭照片">×</button></div>
+      <img class="viewer-image" id="viewer-image" alt="">
+      <p class="viewer-caption" id="viewer-caption"></p>
+    </div>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
