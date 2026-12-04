@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fff0f5">
   <meta name="description" content="雷甜甜和雷甜甜的小弟的恋爱记录，把相爱的日子和共同回忆好好收藏。">
   <link rel="icon" type="image/svg+xml" href="assets/爱心.svg">
@@ -270,6 +270,55 @@
     .photo-group:last-child { border-bottom: 0; }
     .photo-entry-note, .memory-content { white-space: pre-wrap; }
     button:disabled { opacity: .55; cursor: not-allowed; }
+    .hero-grid > *, .details-grid > *, .journal-layout > *, .photo-group { min-width: 0; }
+    .upload-message, .viewer-caption { overflow-wrap: anywhere; }
+    .gallery-photo { position: relative; }
+    .photo-error { position: absolute; inset: 0; padding: 12px; background: var(--paper-deep); font-size: 12px; line-height: 1.6; align-content: center; }
+    .photo-error[hidden] { display: none; }
+    @media (max-width: 760px) {
+      html { scroll-padding-top: 132px; }
+      body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+      .site-header { height: auto; padding-top: env(safe-area-inset-top); }
+      .nav { flex-direction: column; align-items: stretch; gap: 0; padding-top: 10px; }
+      .brand { align-self: center; min-height: 34px; font-size: 17px; }
+      .nav-links { justify-content: space-around; gap: 4px; }
+      .nav-links a, .nav-links a:first-child { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 10px; font-size: 13px; }
+      .hero { padding: 30px 0; }
+      h1 { font-size: clamp(30px, 7.5vw, 42px); line-height: 1.4; }
+      .hero-grid { gap: 22px; }
+      .timer-card { width: 100%; max-width: none; }
+      .section { padding: 28px 0; }
+      .story-card, .start-card, .upload-panel, .journal-panel, .gallery-panel { padding: 18px; }
+      .story-title { font-size: 22px; line-height: 1.45; }
+      .start-date { flex-wrap: wrap; gap: 8px; }
+      .start-date strong { font-size: clamp(28px, 8vw, 36px); }
+      .field input, .field textarea, .field input[type=file] { min-width: 0; max-width: 100%; min-height: 48px; font-size: 16px; }
+      .field input[type=file] { font-size: 16px; padding: 10px 6px; }
+      .field label { font-size: 14px; }
+      .field-hint { font-size: 12px; }
+      .button, .button-small, .close-button { min-height: 44px; font-size: 14px; }
+      .close-button { width: 44px; height: 44px; }
+      #upload-fields > .button, #login-button { display: flex; width: 100%; margin-top: 10px; }
+      .upload-preview, .group-photos { width: 100%; gap: 5px; }
+      .photo-entry-note, .memory-content { font-size: 15px; line-height: 1.8; }
+      .photo-entry-date, .memory-date { font-size: 12px; }
+      .photo-group .button { margin-top: 12px; }
+      dialog { width: calc(100% - 20px); max-width: 560px; max-height: 90dvh; }
+      .viewer-inner { padding: 10px; }
+      .viewer-top { position: sticky; top: 0; z-index: 1; }
+      .viewer-top .close-button { background: var(--card); }
+      .viewer-image { max-height: 65dvh; }
+      .viewer-caption { font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+      .footer { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+      .footer-inner { flex-direction: column; align-items: start; gap: 8px; line-height: 1.7; }
+    }
+    @media (hover: none) {
+      .gallery-photo:hover img, .button:hover { transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .button, .gallery-photo img { transition: none; }
+    }
   </style>
 </head>
 <body>
