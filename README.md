@@ -34,6 +34,7 @@
 - 普通照片在浏览器里缩放到最长边 1600 像素以内，并以 JPEG 上传；GIF 保留原格式。已有照片不会被重新压缩。
 - 旧项目在 SQL Editor 中运行 `supabase/limit-photo-groups.sql`，让数据库也限制每组最多 9 张；已发布的旧记录保留。
 - 在 SQL Editor 中运行 `supabase/enable-delete.sql` 后，登录用户可以删除自己上传的整组照片及配文。需要修改配文时可在 Supabase Table Editor 中操作。
+- 在 SQL Editor 中运行 `supabase/uploader-badges.sql` 后，照片组会按上传账号显示男方 ♂ 或女方 ♀ 标识，网站不会展示邮箱。
 - `photo_asset/` 中的旧文件保留，但页面不再读取，也不再随 Pages 工作流发布。旧浏览器本地数据不会自动迁移；当前仓库的旧清单为空。
 
 ## 验证上线

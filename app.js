@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const config = window.LOVE_CONFIG || {};
 const base = (config.url || "").replace(/\/$/, "");
 const bucket = "love-photos";
+const uploaderById = Object.create(null);
 let session = null;
 let busy = false;
 let previewUrls = [];
@@ -22,6 +23,10 @@ const publicPhotoUrl = path => base + "/storage/v1/object/public/" + bucket + "/
 const pathUrl = path => recoveredImages.get(path) || publicPhotoUrl(path);
 const canDelete = entry => session && session.expires_at > Date.now() && entry.owner_id === session.user.id;
 const deleteControl = entry => canDelete(entry) ? '<button type="button" class="button button-soft button-small" data-delete-group="' + escapeHtml(entry.id) + '"' + (busy ? ' disabled' : '') + '>删除这一组</button>' : '';
+function uploaderMark(entry) {
+  const identity = uploaderById[entry.owner_id];
+  return identity ? '<span class="uploader-mark ' + (identity.symbol === "♂" ? "uploader-male" : "uploader-female") + '" title="' + identity.label + '" aria-label="' + identity.label + '">' + identity.symbol + '</span>' : "";
+};
 
 function updateTimer() {
   const seconds = Math.max(0, Math.floor((Date.now() - Date.parse("2026-10-21T00:00:00+08:00")) / 1000));
@@ -75,11 +80,17 @@ async function preparePhoto(file) {
 
 function render() {
   $("memory-count").textContent = entries.length;
-  $("timeline").innerHTML = entries.length ? entries.map(e => '<article class="memory"><p class="memory-date">' + escapeHtml(e.date) + '</p><p class="memory-content">' + escapeHtml(e.caption) + '</p><p class="field-hint">' + e.paths.length + ' 张照片</p></article>').join("") : '<div class="empty-state"><strong>第一条回忆，等你们来写</strong></div>';
-  $("gallery-grid").innerHTML = entries.length ? entries.map((e, group) => '<article class="photo-group"><p class="photo-entry-date">' + escapeHtml(e.date) + ' · ' + e.paths.length + ' 张</p><div class="group-photos">' + e.paths.map((path, index) => '<button type="button" class="gallery-photo" data-group="' + group + '" data-index="' + index + '" aria-label="查看第 ' + (index + 1) + ' 张照片"><img data-photo-path="' + escapeHtml(path) + '" src="' + escapeHtml(pathUrl(path)) + '" alt="' + escapeHtml(e.caption) + '" loading="lazy" referrerpolicy="no-referrer"><span class="photo-error" hidden>照片加载失败，点击重试</span></button>').join("") + '</div><p class="photo-entry-note">' + escapeHtml(e.caption) + '</p>' + deleteControl(e) + '</article>').join("") : '<div class="empty-state"><strong>照片会在这里相遇</strong><p>登录后，留下第一组照片和故事吧。</p></div>';
+  $("timeline").innerHTML = entries.length ? entries.map(e => '<article class="memory"><p class="memory-date">' + escapeHtml(e.date) + ' ' + uploaderMark(e) + '</p><p class="memory-content">' + escapeHtml(e.caption) + '</p><p class="field-hint">' + e.paths.length + ' 张照片</p></article>').join("") : '<div class="empty-state"><strong>第一条回忆，等你们来写</strong></div>';
+  $("gallery-grid").innerHTML = entries.length ? entries.map((e, group) => '<article class="photo-group"><p class="photo-entry-date">' + escapeHtml(e.date) + ' · ' + e.paths.length + ' 张 ' + uploaderMark(e) + '</p><div class="group-photos">' + e.paths.map((path, index) => '<button type="button" class="gallery-photo" data-group="' + group + '" data-index="' + index + '" aria-label="查看第 ' + (index + 1) + ' 张照片"><img data-photo-path="' + escapeHtml(path) + '" src="' + escapeHtml(pathUrl(path)) + '" alt="' + escapeHtml(e.caption) + '" loading="lazy" referrerpolicy="no-referrer"><span class="photo-error" hidden>照片加载失败，点击重试</span></button>').join("") + '</div><p class="photo-entry-note">' + escapeHtml(e.caption) + '</p>' + deleteControl(e) + '</article>').join("") : '<div class="empty-state"><strong>照片会在这里相遇</strong><p>登录后，留下第一组照片和故事吧。</p></div>';
 }
 
 async function loadJournal() {
+  try {
+    const identities = await api("/rest/v1/rpc/journal_uploaders", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"});
+    if (Array.isArray(identities)) identities.forEach(identity => {
+      if (identity.symbol === "♂" || identity.symbol === "♀") uploaderById[identity.user_id] = {symbol: identity.symbol, label: identity.symbol === "♂" ? "男方" : "女方"};
+    });
+  } catch { /* 未执行账号映射脚本时仍正常展示照片。 */ }
   // 分页读取，避免记录超过服务默认行数后被静默截断。
   const all = [];
   for (let offset = 0; ; offset += 100) {

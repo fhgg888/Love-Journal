@@ -121,3 +121,11 @@ test('viewer navigation respects group bounds and vertical gestures do not switc
   node('viewer-image').handlers.touchend({touches:[],changedTouches:[{clientX:100,clientY:5}]});
   assert.equal(node('viewer-count').textContent, '1 / 2');
 });
+test('known upload account IDs map to gender symbols without showing emails', () => {
+  const {context} = setup();
+  vm.runInContext('uploaderById["c5d5dfde-5ab1-457d-923e-cf709f21c5f0"] = {symbol:"♂",label:"男方"}; uploaderById["b3512ea3-ccb8-4c3c-aa8c-133d35a598d8"] = {symbol:"♀",label:"女方"};', context);
+  assert.match(context.uploaderMark({owner_id:'c5d5dfde-5ab1-457d-923e-cf709f21c5f0'}), /♂/);
+  assert.match(context.uploaderMark({owner_id:'b3512ea3-ccb8-4c3c-aa8c-133d35a598d8'}), /♀/);
+  assert.equal(context.uploaderMark({owner_id:'other'}), '');
+  assert.doesNotMatch(context.uploaderMark({owner_id:'c5d5dfde-5ab1-457d-923e-cf709f21c5f0'}), /@163\.com/);
+});
