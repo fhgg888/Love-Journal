@@ -41,7 +41,7 @@ async function api(path, options = {}, authenticated = false) {
 function validateGroup(files, caption) {
   if (!caption.trim()) throw new Error("请为这一组照片填写配文，不能只输入空格。");
   if (caption.trim().length > 3000) throw new Error("配文最多 3000 字。");
-  if (!files.length || files.length > 30) throw new Error("每组请选择 1–30 张照片。");
+  if (!files.length || files.length > 9) throw new Error("每组请选择 1–9 张照片。");
   for (const file of files) {
     if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) throw new Error("请选择 JPG、PNG、WebP 或 GIF 照片。");
     if (!file.size || file.size > 15 * 1024 * 1024) throw new Error(file.name + " 为空或超过 15 MB。");

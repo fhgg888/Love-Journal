@@ -18,7 +18,7 @@ create table public.photo_groups (
     char_length(caption) between 1 and 3000
     and caption !~ '^[[:space:]　 ﻿]*$'
   ),
-  paths text[] not null check (cardinality(paths) between 1 and 30),
+  paths text[] not null constraint photo_groups_max_nine check (cardinality(paths) between 1 and 9),
   created_at timestamptz not null default now()
 );
 alter table public.photo_groups enable row level security;

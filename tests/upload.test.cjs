@@ -18,11 +18,11 @@ test('required group caption and supported file limits', () => {
   const {context} = setup();
   for (const caption of ['', '   ', '\n\t', '\u3000', '\u00a0']) assert.throws(() => context.validateGroup([photo], caption));
   assert.throws(() => context.validateGroup([], 'caption'));
-  assert.throws(() => context.validateGroup(Array(31).fill(photo), 'caption'));
+  assert.throws(() => context.validateGroup(Array(10).fill(photo), 'caption'));
   assert.throws(() => context.validateGroup([{...photo, size: 16 * 1024 * 1024}], 'caption'));
   assert.throws(() => context.validateGroup([{...photo, type: 'text/html'}], 'caption'));
   context.validateGroup([photo], 'caption');
-  context.validateGroup(Array(30).fill(photo), 'caption');
+  context.validateGroup(Array(9).fill(photo), 'caption');
 });
 async function upload(failSecond) {
   const env = setup();
