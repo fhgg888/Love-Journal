@@ -319,6 +319,26 @@
       html { scroll-behavior: auto; }
       .button, .gallery-photo img { transition: none; }
     }
+    html { scrollbar-gutter: stable; }
+    body:has(#photo-viewer[open]) { overflow: hidden; }
+    .viewer-image { min-height: 100px; touch-action: pan-y pinch-zoom; }
+    .viewer-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; }
+    #viewer-count { white-space: nowrap; font-size: 13px; color: var(--muted); }
+    #viewer-feedback { text-align: center; }
+    #upload-progress { display: block; width: 100%; height: 8px; margin-top: 20px; border: 0; border-radius: 8px; overflow: hidden; accent-color: var(--rose); background: var(--paper-deep); }
+    #upload-progress::-webkit-progress-bar { background: var(--paper-deep); }
+    #upload-progress::-webkit-progress-value { background: var(--rose); transition: width .2s ease; }
+    #upload-progress::-moz-progress-bar { background: var(--rose); }
+    [hidden], #upload-progress[hidden] { display: none !important; }
+    .button:active, .gallery-photo:active { transform: scale(.98); }
+    .gallery-photo { transition: transform .16s ease; }
+    #photo-viewer[open] { animation: viewer-enter .18s ease-out; }
+    @keyframes viewer-enter { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      #photo-viewer[open] { animation: none; }
+      .gallery-photo, #upload-progress::-webkit-progress-value { transition: none; }
+      .button:active, .gallery-photo:active { transform: none; }
+    }
   </style>
 </head>
 <body>
@@ -422,6 +442,7 @@
               <button class="button button-soft" id="logout-button" type="button">退出登录</button>
             </fieldset>
           </form>
+          <progress id="upload-progress" max="100" value="0" hidden aria-label="照片处理和上传阶段进度"></progress>
           <p id="upload-message" class="upload-message" role="status" aria-live="polite"></p>
         </section>
         <div class="journal-layout">
@@ -455,6 +476,13 @@
     <div class="viewer-inner">
       <div class="viewer-top"><button class="close-button" type="button" id="close-viewer" aria-label="关闭照片">×</button></div>
       <img class="viewer-image" id="viewer-image" alt="">
+      <div class="viewer-controls">
+        <button class="button button-soft" id="viewer-prev" type="button" aria-label="上一张照片">← 上一张</button>
+        <span id="viewer-count" role="status" aria-live="polite"></span>
+        <button class="button button-soft" id="viewer-next" type="button" aria-label="下一张照片">下一张 →</button>
+      </div>
+      <p id="viewer-feedback" class="field-hint" role="status"></p>
+      <button class="button button-soft" id="viewer-retry" type="button" hidden>重新加载照片</button>
       <p class="viewer-caption" id="viewer-caption"></p>
     </div>
   </dialog>

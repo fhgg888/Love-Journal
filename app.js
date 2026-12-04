@@ -7,6 +7,13 @@ let session = null;
 let busy = false;
 let previewUrls = [];
 let entries = [];
+let viewerGroup = null;
+let viewerIndex = 0;
+let swipeStart = null;
+function setProgress(value) {
+  $("upload-progress").hidden = false;
+  $("upload-progress").value = value;
+}
 const recoveredImages = new Map();
 const imageRecoveries = new Map();
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -110,6 +117,7 @@ $("upload-photos").addEventListener("change", () => {
 $("login-form").addEventListener("submit", async event => {
   event.preventDefault();
   $("login-button").disabled = true;
+  $("login-button").textContent = "正在登录…";
   try {
     const result = await api("/auth/v1/token?grant_type=password", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({email: $("email").value.trim(), password: $("password").value})});
     session = {...result, expires_at: Date.now() + result.expires_in * 1000};
@@ -122,7 +130,7 @@ $("login-form").addEventListener("submit", async event => {
     $("upload-message").textContent = "";
     render();
   } catch (error) { session = null; $("upload-message").textContent = "登录失败：" + error.message; }
-  finally { $("login-button").disabled = false; }
+  finally { $("login-button").disabled = false; $("login-button").textContent = "登录"; }
 });
 
 $("logout-button").addEventListener("click", async () => {
@@ -145,6 +153,7 @@ $("upload-form").addEventListener("submit", async event => {
   busy = true;
   $("upload-fields").disabled = true;
   const id = crypto.randomUUID();
+  setProgress(0);
   const uploaded = [];
   let commitStarted = false;
   let saved = false;
@@ -158,6 +167,7 @@ $("upload-form").addEventListener("submit", async event => {
       preparedFiles.push(prepared);
       originalSize += files[i].size;
       preparedSize += prepared.blob.size;
+      setProgress(Math.round((i + 1) / files.length * 30));
     }
     const savedPercent = originalSize ? Math.max(0, Math.round((1 - preparedSize / originalSize) * 100)) : 0;
     $("upload-message").textContent = "照片已优化" + (savedPercent ? "，体积约减少 " + savedPercent + "%" : "") + "，正在上传…";
@@ -169,6 +179,7 @@ $("upload-form").addEventListener("submit", async event => {
       // 先记录路径，以便服务已收到文件但网络中断时仍能清理。
       uploaded.push(path);
       await api("/storage/v1/object/" + bucket + "/" + path, {method: "POST", headers: {"Content-Type": file.type}, body: file.blob}, true);
+      setProgress(30 + Math.round((i + 1) / preparedFiles.length * 60));
     }
     $("upload-message").textContent = "照片已传完，正在保存配文…";
     commitStarted = true;
@@ -182,12 +193,14 @@ $("upload-form").addEventListener("submit", async event => {
       else { commitStarted = false; throw error; }
     }
     $("upload-form").reset();
+    setProgress(100);
     $("upload-date").value = localDate();
     clearPreviews();
     $("upload-message").textContent = "这一组照片和配文已上传成功。";
     try { await loadJournal(); } catch { $("upload-message").textContent += " 列表暂时刷新失败，请稍后刷新页面。"; }
   } catch (error) {
     let cleanupFailed = false;
+    $("upload-progress").hidden = true;
     if (!commitStarted && !saved && uploaded.length) {
       try { await api("/storage/v1/object/" + bucket, {method: "DELETE", headers: {"Content-Type": "application/json"}, body: JSON.stringify({prefixes: uploaded})}, true); }
       catch { cleanupFailed = true; }
@@ -259,15 +272,49 @@ $("gallery-grid").addEventListener("click", event => {
     recoverImage(image);
     return;
   }
-  const group = entries[Number(button.dataset.group)];
-  $("viewer-image").src = pathUrl(group.paths[Number(button.dataset.index)]);
-  $("viewer-image").alt = group.caption;
-  $("viewer-caption").textContent = group.date + " · " + group.caption;
+  viewerGroup = entries[Number(button.dataset.group)];
+  viewerIndex = Number(button.dataset.index);
+  showViewerPhoto();
   $("photo-viewer").showModal();
 });
+function showViewerPhoto() {
+  if (!viewerGroup) return;
+  $("viewer-feedback").textContent = "照片加载中…";
+  $("viewer-retry").hidden = true;
+  $("viewer-image").alt = viewerGroup.caption;
+  $("viewer-image").src = pathUrl(viewerGroup.paths[viewerIndex]);
+  $("viewer-caption").textContent = viewerGroup.date + " · " + viewerGroup.caption;
+  $("viewer-count").textContent = (viewerIndex + 1) + " / " + viewerGroup.paths.length;
+  $("viewer-prev").disabled = viewerIndex === 0;
+  $("viewer-next").disabled = viewerIndex === viewerGroup.paths.length - 1;
+}
+function moveViewer(step) {
+  if (!viewerGroup) return;
+  const next = viewerIndex + step;
+  if (next < 0 || next >= viewerGroup.paths.length) return;
+  viewerIndex = next;
+  showViewerPhoto();
+}
+$("viewer-prev").addEventListener("click", () => moveViewer(-1));
+$("viewer-next").addEventListener("click", () => moveViewer(1));
+$("viewer-image").addEventListener("load", () => { $("viewer-feedback").textContent = viewerGroup?.paths.length > 1 ? "左右滑动可切换照片" : ""; });
+$("viewer-image").addEventListener("error", () => { if (viewerGroup) { $("viewer-feedback").textContent = "照片暂时无法加载，请重试。"; $("viewer-retry").hidden = false; } });
+$("viewer-retry").addEventListener("click", () => { if (viewerGroup) { showViewerPhoto(); $("viewer-image").src = publicPhotoUrl(viewerGroup.paths[viewerIndex]) + '?retry=' + Date.now(); } });
+$("photo-viewer").addEventListener("keydown", event => {
+  if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); moveViewer(event.key === "ArrowLeft" ? -1 : 1); }
+});
+$("viewer-image").addEventListener("touchstart", event => { swipeStart = event.touches.length === 1 ? {x: event.touches[0].clientX, y: event.touches[0].clientY} : null; }, {passive: true});
+$("viewer-image").addEventListener("touchcancel", () => { swipeStart = null; });
+$("viewer-image").addEventListener("touchend", event => {
+  if (!swipeStart || event.touches.length) return;
+  const dx = event.changedTouches[0].clientX - swipeStart.x;
+  const dy = event.changedTouches[0].clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) moveViewer(dx < 0 ? 1 : -1);
+}, {passive: true});
 $("close-viewer").addEventListener("click", () => $("photo-viewer").close());
 $("photo-viewer").addEventListener("click", event => { if (event.target === event.currentTarget) event.currentTarget.close(); });
-$("photo-viewer").addEventListener("close", () => $("viewer-image").removeAttribute("src"));
+$("photo-viewer").addEventListener("close", () => { viewerGroup = null; swipeStart = null; $("viewer-image").removeAttribute("src"); });
 window.addEventListener("beforeunload", event => { if (busy) { event.preventDefault(); event.returnValue = ""; } });
 updateTimer();
 setInterval(updateTimer, 1000);

@@ -50,6 +50,7 @@ test('two photos commit once with one trimmed caption after both uploads', async
   assert.equal(calls.indexOf(insert), 2);
   assert.equal(node('upload-form').resetCalled, true);
   assert.equal(node('upload-fields').disabled, false);
+  assert.equal(node('upload-progress').value, 100);
 });
 test('partial upload failure cleans pending objects and preserves form', async () => {
   const {calls, node} = await upload(true);
@@ -57,6 +58,7 @@ test('partial upload failure cleans pending objects and preserves form', async (
   assert.equal(calls.at(-1).options.method, 'DELETE');
   assert.equal(node('upload-form').resetCalled, undefined);
   assert.equal(node('upload-caption').value, '  shared caption  ');
+  assert.equal(node('upload-progress').hidden, true);
   assert.equal(node('upload-fields').disabled, false);
 });
 test('all literal DOM references exist and no duplicate ids', () => {
@@ -99,4 +101,23 @@ test('only an owner can delete a group and storage is cleaned after row deletion
   assert.equal(calls[1][0], '/storage/v1/object/love-photos');
   assert.deepEqual(JSON.parse(calls[1][1].body).prefixes, group.paths);
   assert.equal(node('memory-count').textContent, 0);
+});
+test('viewer navigation respects group bounds and vertical gestures do not switch photos', () => {
+  const {context, node} = setup();
+  vm.runInContext('viewerGroup = {paths:["a.jpg","b.jpg"],caption:"story",date:"2026-12-04"}; viewerIndex = 0;', context);
+  context.showViewerPhoto();
+  assert.equal(node('viewer-prev').disabled, true);
+  context.moveViewer(-1);
+  assert.equal(node('viewer-count').textContent, '1 / 2');
+  context.moveViewer(1);
+  assert.equal(node('viewer-count').textContent, '2 / 2');
+  assert.equal(node('viewer-next').disabled, true);
+  context.moveViewer(1);
+  assert.equal(node('viewer-count').textContent, '2 / 2');
+  node('viewer-image').handlers.touchstart({touches:[{clientX:0,clientY:0}]});
+  node('viewer-image').handlers.touchend({touches:[],changedTouches:[{clientX:80,clientY:200}]});
+  assert.equal(node('viewer-count').textContent, '2 / 2');
+  node('viewer-image').handlers.touchstart({touches:[{clientX:0,clientY:0}]});
+  node('viewer-image').handlers.touchend({touches:[],changedTouches:[{clientX:100,clientY:5}]});
+  assert.equal(node('viewer-count').textContent, '1 / 2');
 });
